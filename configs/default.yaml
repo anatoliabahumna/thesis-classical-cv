@@ -1,0 +1,81 @@
+logging:
+  level: INFO
+
+output:
+  save_debug_images: true
+  save_json: true
+  pretty_json: true
+
+preprocessing:
+  normalize: false
+  clahe:
+    enabled: true
+    clip_limit: 2.0
+    tile_grid_size: 8
+  median_blur_kernel: 5
+  gaussian_blur_kernel: 3
+
+roi:
+  enabled: true
+  canny_low: 30
+  canny_high: 120
+  morph_kernel: 9
+  min_area_ratio: 0.10
+  min_rectangularity: 0.45
+  padding: 20
+  fallback_to_full_image: true
+
+edge:
+  canny_low: 50
+  canny_high: 150
+
+detection:
+  border_margin: 4
+  overlap_distance_ratio: 0.60
+  hough:
+    enabled: true
+    dp: 1.2
+    minDist: 28
+    param1: 120
+    param2: 20
+    minRadius: 10
+    maxRadius: 30
+  validation:
+    min_regions: 1
+    max_regions: 80
+    max_radius_std_ratio: 0.45
+  fallback:
+    enabled: true
+    threshold_block_size: 31
+    threshold_c: 4
+    morph_kernel: 5
+    min_contour_area: 120
+    max_contour_area: 5000
+    min_circularity: 0.55
+    min_aspect_ratio: 0.55
+    max_aspect_ratio: 1.45
+
+# Feature geometry and classification rules share this section.
+# Changing center_ratio or ring ratios affects feature values and may require re-tuning thresholds.
+classification:
+  center_ratio: 0.50
+  ring_inner_ratio: 0.62
+  ring_outer_ratio: 0.95
+  low_confidence_vote_gap: 1
+  present:
+    mean_intensity_max: 175.0
+    edge_density_min: 0.050
+    center_ring_contrast_min: 7.0
+  missing:
+    mean_intensity_min: 165.0
+    edge_density_max: 0.030
+    center_ring_contrast_max: 5.0
+
+batch:
+  supported_extensions:
+    - .jpg
+    - .jpeg
+    - .png
+    - .bmp
+    - .tif
+    - .tiff

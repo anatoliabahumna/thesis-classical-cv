@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "classical-blister-mvp"
+version = "0.1.0"
+description = "Classical OpenCV baseline for blister-pack pill presence and absence counting."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Anatoli Abahumna" },
+]
+dependencies = [
+    "numpy",
+    "opencv-python",
+    "PyYAML",
+]
