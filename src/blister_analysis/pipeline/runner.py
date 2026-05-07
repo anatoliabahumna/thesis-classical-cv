@@ -8,7 +8,7 @@ from typing import Any
 from .classification import classify_candidates, summarize_counts
 from .detection import detect_candidates
 from .features import extract_candidate_features
-from .io_utils import build_image_output_dir, image_output_name, load_image
+from ..io_utils import build_image_output_dir, image_output_name, load_image
 from .preprocessing import preprocess_image
 from .results import save_result_json
 from .roi import crop_to_bbox, detect_blister_roi
@@ -33,11 +33,7 @@ def deduplicate_messages(messages: list[str]) -> list[str]:
 
 
 def build_status(warnings: list[str], detected_count: int) -> str:
-    if detected_count == 0:
-        return "warning"
-    if warnings:
-        return "warning"
-    return "ok"
+    return "warning" if detected_count == 0 or warnings else "ok"
 
 
 def run_pipeline(
@@ -54,6 +50,7 @@ def run_pipeline(
     timings: dict[str, float] = {}
     total_start = time.perf_counter()
     output_config = config.get("output", {})
+    classification_config = config.get("classification", {})
 
     load_start = time.perf_counter()
     original_image = load_image(image_path)
@@ -88,26 +85,27 @@ def run_pipeline(
         grayscale_roi,
         edge_map,
         candidates,
-        config.get("classification", {}),
+        classification_config,
     )
     timings["feature_extraction"] = elapsed_ms(feature_start)
 
     classification_start = time.perf_counter()
     candidates, classification_metadata = classify_candidates(
         candidates,
-        config.get("classification", {}),
+        classification_config,
     )
     timings["classification"] = elapsed_ms(classification_start)
     warnings.extend(classification_metadata.get("warnings", []))
 
-    offset_x, offset_y = roi_data.get("offset", [0, 0])
+    offset_x, offset_y = [int(value) for value in roi_data.get("offset", [0, 0])]
     for index, candidate in enumerate(candidates, start=1):
         candidate["index"] = index
-        candidate["global_center_x"] = int(candidate["center_x"]) + int(offset_x)
-        candidate["global_center_y"] = int(candidate["center_y"]) + int(offset_y)
+        candidate["global_center_x"] = int(candidate["center_x"]) + offset_x
+        candidate["global_center_y"] = int(candidate["center_y"]) + offset_y
 
     counts = summarize_counts(candidates)
-    if counts["detected_regions"] == 0:
+    detected_regions = counts["detected_regions"]
+    if detected_regions == 0:
         warnings.append("No pill or cavity regions were detected. Review ROI and Hough parameters first.")
 
     debug_artifacts: dict[str, str] = {}
@@ -132,11 +130,12 @@ def run_pipeline(
     result = {
         "input_image_name": image_path.name,
         "input_image_path": str(image_path.resolve()),
-        "detected_regions": counts["detected_regions"],
+        "detected_total_cavities": detected_regions,
+        "detected_regions": detected_regions,
         "pills_present": counts["pills_present"],
         "pills_missing": counts["pills_missing"],
         "low_confidence_regions": counts["low_confidence_regions"],
-        "status": build_status(warnings, counts["detected_regions"]),
+        "status": build_status(warnings, detected_regions),
         "warnings": warnings,
         "timing_ms": timings,
         "parameters_used": config,
@@ -167,7 +166,7 @@ def run_pipeline(
     LOGGER.info(
         "%s | detected=%d present=%d missing=%d low_conf=%d method=%s",
         image_path.name,
-        result["detected_regions"],
+        result["detected_total_cavities"],
         result["pills_present"],
         result["pills_missing"],
         result["low_confidence_regions"],

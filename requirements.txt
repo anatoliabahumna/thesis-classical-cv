@@ -1,3 +1,10 @@
+fastapi
+httpx
 numpy
 opencv-python
+pydantic>=2
+pytest
+python-multipart
 PyYAML
+setuptools>=68
+uvicorn[standard]

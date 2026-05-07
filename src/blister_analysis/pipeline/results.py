@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from .io_utils import ensure_dir
+from ..io_utils import ensure_dir
 
 
 def to_serializable(value: Any):
@@ -64,7 +64,7 @@ def write_batch_summary(results: list[dict[str, Any]], output_dir: str | Path):
             writer.writerow(
                 {
                     "image_name": result.get("input_image_name"),
-                    "detected_regions": result.get("detected_regions", 0),
+                    "detected_regions": result.get("detected_regions", result.get("detected_total_cavities")),
                     "pills_present": result.get("pills_present"),
                     "pills_missing": result.get("pills_missing"),
                     "low_confidence_regions": result.get("low_confidence_regions"),

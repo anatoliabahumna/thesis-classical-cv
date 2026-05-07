@@ -6,12 +6,14 @@ from pathlib import Path
 
 from .io_utils import discover_images, ensure_dir, load_config
 from .pipeline import run_pipeline
-from .results import write_batch_summary
+from .pipeline.results import write_batch_summary
 
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        description="Classical OpenCV blister-pack pill presence and absence detector.",
+        description=(
+            "Controlled classical OpenCV blister-pack pill presence and absence analyzer."
+        ),
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--image", type=Path, help="Path to a single blister image.")
@@ -69,7 +71,7 @@ def main():
             result = run_pipeline(image_path, config, args.output_dir, input_root=input_root)
             results.append(result)
             print(
-                f"{result['input_image_name']}: detected={result['detected_regions']} "
+                f"{result['input_image_name']}: detected={result['detected_total_cavities']} "
                 f"present={result['pills_present']} missing={result['pills_missing']} "
                 f"status={result['status']}"
             )
@@ -78,7 +80,7 @@ def main():
             failed_images.append({"image": str(image_path), "error": str(exc)})
             print(f"{image_path.name}: failed ({exc})")
 
-    if len(results) >= 1:
+    if len(results) > 1:
         batch_paths = write_batch_summary(results, args.output_dir)
         print(f"Batch summary CSV: {batch_paths['csv']}")
         print(f"Batch summary JSON: {batch_paths['json']}")

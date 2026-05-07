@@ -55,8 +55,6 @@ detection:
     min_aspect_ratio: 0.55
     max_aspect_ratio: 1.45
 
-# Feature geometry and classification rules share this section.
-# Changing center_ratio or ring ratios affects feature values and may require re-tuning thresholds.
 classification:
   center_ratio: 0.50
   ring_inner_ratio: 0.62
