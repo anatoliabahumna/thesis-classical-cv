@@ -6,7 +6,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from .io_utils import ensure_dir
+from ..io_utils import ensure_dir
 
 
 def save_image(path: Path, image) -> str:
@@ -57,7 +57,7 @@ def draw_final_annotation(image, roi_data: dict[str, Any], candidates: list[dict
 
         center = (
             int(candidate["center_x"]) + int(offset_x),
-            int(candidate["center_y"]) + int(offset_y),
+            int(candidate["center_y"])+ int(offset_y),
         )
         radius = int(candidate["radius"])
         cv2.circle(annotated, center, radius, color, 2)

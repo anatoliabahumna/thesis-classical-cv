@@ -191,16 +191,19 @@ def detect_candidates(image_gray, edge_config: dict[str, Any], detection_config:
     height, width = image_gray.shape[:2]
     border_margin = int(detection_config.get("border_margin", 4))
     overlap_distance_ratio = float(detection_config.get("overlap_distance_ratio", 0.60))
+    hough_config = detection_config.get("hough", {})
+    validation_config = detection_config.get("validation", {})
+    fallback_config = detection_config.get("fallback", {})
 
-    hough_candidates = []
-    if detection_config.get("hough", {}).get("enabled", True):
-        hough_candidates = detect_hough_circles(image_gray, detection_config.get("hough", {}))
+    hough_candidates: list[dict[str, Any]] = []
+    if hough_config.get("enabled", True):
+        hough_candidates = detect_hough_circles(image_gray, hough_config)
         hough_candidates = remove_border_candidates(hough_candidates, width, height, border_margin)
         hough_candidates = deduplicate_candidates(hough_candidates, overlap_distance_ratio)
 
     hough_valid, hough_warnings = validate_candidates(
         hough_candidates,
-        detection_config.get("validation", {}),
+        validation_config,
     )
 
     selected_candidates = hough_candidates
@@ -208,11 +211,11 @@ def detect_candidates(image_gray, edge_config: dict[str, Any], detection_config:
     warnings: list[str] = []
     fallback_candidates: list[dict[str, Any]] = []
 
-    if not hough_valid and detection_config.get("fallback", {}).get("enabled", True):
+    if not hough_valid and fallback_config.get("enabled", True):
         fallback_candidates = detect_contour_candidates(
             image_gray,
             edge_map,
-            detection_config.get("fallback", {}),
+            fallback_config,
         )
         fallback_candidates = remove_border_candidates(fallback_candidates, width, height, border_margin)
         fallback_candidates = deduplicate_candidates(fallback_candidates, overlap_distance_ratio)
@@ -225,7 +228,7 @@ def detect_candidates(image_gray, edge_config: dict[str, Any], detection_config:
 
             fallback_valid, fallback_warnings = validate_candidates(
                 fallback_candidates,
-                detection_config.get("validation", {}),
+                validation_config,
             )
             if not fallback_valid:
                 warnings.extend(fallback_warnings)

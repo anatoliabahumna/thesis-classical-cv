@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import logging
 from typing import Any
 
-LOGGER = logging.getLogger(__name__)
 
 RULE_MAP = {
     "mean_intensity_min": ("mean_intensity", "min"),
@@ -81,16 +79,6 @@ def classify_candidates(candidates: list[dict[str, Any]], classification_config:
     missing_rules = classification_config.get("missing", {})
     low_confidence_vote_gap = int(classification_config.get("low_confidence_vote_gap", 1))
 
-    present_rule_count = sum(1 for k in present_rules if k in RULE_MAP and present_rules[k] is not None)
-    missing_rule_count = sum(1 for k in missing_rules if k in RULE_MAP and missing_rules[k] is not None)
-    if present_rule_count != missing_rule_count:
-        LOGGER.warning(
-            "Unbalanced rule counts: present has %d active rules, missing has %d. "
-            "The side with more rules has a structural voting advantage.",
-            present_rule_count,
-            missing_rule_count,
-        )
-
     low_confidence_count = 0
     classified_candidates = []
 
@@ -109,7 +97,7 @@ def classify_candidates(candidates: list[dict[str, Any]], classification_config:
             label, decision_note = break_tie(features, present_rules, missing_rules)
 
         score_gap = abs(present_score - missing_score)
-        low_confidence = score_gap <= low_confidence_vote_gap
+        low_confidence = score_gap <= low_confidence_vote_gap or present_score == missing_score
         if low_confidence:
             low_confidence_count += 1
 

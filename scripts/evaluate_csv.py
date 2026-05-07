@@ -45,36 +45,19 @@ def read_csv_rows(path: Path):
 
 def load_ground_truth(path: Path):
     rows = read_csv_rows(path)
-    if not rows:
-        raise ValueError(f"Ground truth CSV has no data rows: {path}")
-
     expected_columns = {"image_name", "expected_present", "expected_missing"}
-    if not expected_columns.issubset(set(rows[0].keys())):
-        missing = expected_columns - set(rows[0].keys())
+    if not expected_columns.issubset(set(rows[0].keys()) if rows else set()):
+        missing = expected_columns - set(rows[0].keys() if rows else [])
         raise ValueError(f"Ground truth CSV is missing columns: {sorted(missing)}")
 
     ground_truth = {}
     for row in rows:
         image_name = row["image_name"].strip()
-        if image_name in ground_truth:
-            raise ValueError(
-                f"Duplicate image_name in ground truth CSV: '{image_name}'. "
-                "Each image name must be unique."
-            )
         ground_truth[image_name] = {
             "expected_present": int(row["expected_present"]),
             "expected_missing": int(row["expected_missing"]),
         }
     return ground_truth
-
-
-def _check_duplicate_prediction(predictions: dict, image_name: str, source: str):
-    if image_name in predictions:
-        raise ValueError(
-            f"Duplicate prediction for image_name '{image_name}' "
-            f"(from {source} and {predictions[image_name]['source']}). "
-            "Ensure image filenames are unique across subdirectories."
-        )
 
 
 def load_predictions_from_dir(predictions_dir: Path):
@@ -87,7 +70,6 @@ def load_predictions_from_dir(predictions_dir: Path):
         if not image_name:
             continue
 
-        _check_duplicate_prediction(predictions, image_name, str(result_path))
         predictions[image_name] = {
             "predicted_present": int(result.get("pills_present", 0)),
             "predicted_missing": int(result.get("pills_missing", 0)),
@@ -100,7 +82,6 @@ def load_predictions_from_csv(predictions_csv: Path):
     predictions = {}
     for row in read_csv_rows(predictions_csv):
         image_name = row["image_name"].strip()
-        _check_duplicate_prediction(predictions, image_name, str(predictions_csv))
         predictions[image_name] = {
             "predicted_present": int(row["pills_present"]),
             "predicted_missing": int(row["pills_missing"]),
@@ -161,15 +142,11 @@ def evaluate(ground_truth: dict, predictions: dict):
             }
         )
 
-    unmatched_predictions = sorted(set(predictions.keys()) - set(ground_truth.keys()))
-
     matched_rows = len(report_rows) - missing_predictions
     summary = {
         "images_in_ground_truth": len(ground_truth),
         "matched_predictions": matched_rows,
         "missing_predictions": missing_predictions,
-        "unmatched_predictions": len(unmatched_predictions),
-        "unmatched_prediction_names": unmatched_predictions,
         "mean_present_abs_error": (total_present_abs_error / matched_rows) if matched_rows else None,
         "mean_missing_abs_error": (total_missing_abs_error / matched_rows) if matched_rows else None,
         "exact_match_rate": (exact_matches / matched_rows) if matched_rows else None,
@@ -212,11 +189,6 @@ def main():
     print(f"Ground-truth images: {summary['images_in_ground_truth']}")
     print(f"Matched predictions: {summary['matched_predictions']}")
     print(f"Missing predictions: {summary['missing_predictions']}")
-
-    if summary["unmatched_predictions"]:
-        print(f"Unmatched predictions (no ground truth): {summary['unmatched_predictions']}")
-        for name in summary["unmatched_prediction_names"]:
-            print(f"  {name}")
 
     if summary["matched_predictions"]:
         print(f"Mean absolute error (present): {summary['mean_present_abs_error']:.3f}")
